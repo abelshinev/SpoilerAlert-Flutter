@@ -21,6 +21,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool expanded3 = false;
   bool expanded4 = false;
 
+  
+  void _showInfo(BuildContext context, String text) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Okay"),
+          )
+        ],
+      ),
+    );
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -74,7 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: alertsEnabled,
             onChanged: (v) => setState(() => alertsEnabled = v),
           ),
-        ],
+        
 
           DropdownTile(
             title: "Image Update Frequency",
