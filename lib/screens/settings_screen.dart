@@ -39,10 +39,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (v) => setState(() => alertLevel = v),
           ),
 
+          DropdownTile(
+            title: "Alert Level",
+            subtitle: alertLevel,
+            expanded: expanded1,
+            onTap: () => setState(() => expanded1 = !expanded1),
+            options: ["Spoiled", "Spoiling", "Attention"],
+            selected: alertLevel,
+            onChanged: (v) => setState(() => alertLevel = v),
+          ),
+
+          DropdownTile(
+            title: "Alert Timing",
+            subtitle: alertTiming,
+            expanded: expanded2,
+            onTap: () => setState(() => expanded2 = !expanded2),
+            options: ["Same day", "1 day before", "2 days before"],
+            selected: alertTiming,
+            onChanged: (v) => setState(() => alertTiming = v),
+          ),
+
+          DropdownTile(
+            title: "Alert Frequency",
+            subtitle: alertFreq,
+            expanded: expanded3,
+            onTap: () => setState(() => expanded3 = !expanded3),
+            options: ["Once", "Daily"],
+            selected: alertFreq,
+            onChanged: (v) => setState(() => alertFreq = v),
+          ),
+
           SwitchListTile(
             title: const Text("Sticker Maintenance Reminder"),
             value: alertsEnabled,
             onChanged: (v) => setState(() => alertsEnabled = v),
+          ),
+        ],
+
+          DropdownTile(
+            title: "Image Update Frequency",
+            subtitle: updateFreq,
+            expanded: expanded4,
+            onTap: () => setState(() => expanded4 = !expanded4),
+            options: ["4 hours", "6 hours", "1 day"],
+            selected: updateFreq,
+            onChanged: (v) => setState(() => updateFreq = v),
+          ),
+
+          ListTile(
+            title: const Text("How Freshness is Determined?"),
+            onTap: () => _showInfo(context, "The System monitors overall freshness of the vegetable tray via visual indicators. It does not identify or track individual food items"),
+          ),
+
+          ListTile(
+            title: const Text("Data & Privacy"),
+            onTap: () => _showInfo(context, "The images are used only for freshness analysis and to improve the prediction model. The images are not shared with third parties."),
           ),
         ],
       ),
