@@ -57,16 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           DropdownTile(
-            title: "Alert Level",
-            subtitle: alertLevel,
-            expanded: expanded1,
-            onTap: () => setState(() => expanded1 = !expanded1),
-            options: ["Spoiled", "Spoiling", "Attention"],
-            selected: alertLevel,
-            onChanged: (v) => setState(() => alertLevel = v),
-          ),
-
-          DropdownTile(
             title: "Alert Timing",
             subtitle: alertTiming,
             expanded: expanded2,

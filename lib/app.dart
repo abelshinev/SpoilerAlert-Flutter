@@ -1,6 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'screens/main_screen.dart';
-import 'screens/login_screen.dart';
+import 'screens/auth_screen.dart';
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -17,8 +18,8 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: isLoggedIn
-          ? const MainScreen() // your existing app
-          : LoginScreen(
+          ? const MainScreen()
+          : AuthScreen(
         onLoginSuccess: () {
           setState(() {
             isLoggedIn = true;
