@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 class StatusCard extends StatelessWidget {
   final String status;
+  final double confidence;
 
-  const StatusCard({super.key, required this.status});
+  const StatusCard({super.key, required this.status,required this.confidence});
 
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../models/user_settings.dart';
+import '../services/api_service.dart';
 import '../widgets/dropdown_tile.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -9,45 +12,88 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  // ── STATE VARIABLES ─────────────────────────────
+
   String alertLevel = "Spoiling";
   String alertTiming = "1 day before";
   String alertFreq = "Daily";
 
-  double updateHours = 6; // slider value
-
   bool alertsEnabled = true;
+
+  double updateHours = 6;
 
   bool expanded1 = false;
   bool expanded2 = false;
   bool expanded3 = false;
   bool expanded4 = false;
 
-  String get updateDisplay {
-    if (updateHours == 24) return "1 day";
-    return "${updateHours.round()} hours";
+  bool _isLoading = true;
+
+  // ── DISPLAY ─────────────────────────────────────
+
+  String get updateDisplay => "${updateHours.toInt()} hours";
+
+  // ── INIT ────────────────────────────────────────
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
   }
 
-  void _showInfo(BuildContext context, String text) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Okay"),
-          )
-        ],
-      ),
-    );
+  // ── LOAD FROM BACKEND ───────────────────────────
+
+  Future<void> _loadSettings() async {
+    try {
+      final settings = await ApiService.instance.getSettings();
+
+      setState(() {
+        alertLevel = settings.alertLevel;
+        alertTiming = settings.alertTiming;
+        alertFreq = settings.alertFrequency;
+        updateHours = settings.updateFrequencyHours.toDouble();
+
+        _isLoading = false;
+      });
+    } catch (e) {
+      print("Failed to load settings: $e");
+      _isLoading = false;
+    }
   }
+
+  // ── SAVE TO BACKEND ─────────────────────────────
+
+  Future<void> _updateSettings() async {
+    final settings = UserSettings(
+      alertLevel: alertLevel,
+      alertTiming: alertTiming,
+      alertFrequency: alertFreq,
+      updateFrequencyHours: updateHours.toInt(),
+    );
+
+    try {
+      await ApiService.instance.updateSettings(settings);
+      print("Settings updated");
+    } catch (e) {
+      print("Failed to update settings: $e");
+    }
+  }
+
+  // ── UI ──────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text("Settings"),
+        centerTitle: true,
         backgroundColor: Colors.white,
         foregroundColor: Colors.purple,
         elevation: 0,
@@ -55,7 +101,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-
           /// ALERT LEVEL
           DropdownTile(
             title: "Alert Level",
@@ -64,7 +109,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => setState(() => expanded1 = !expanded1),
             options: ["Spoiled", "Spoiling", "Attention"],
             selected: alertLevel,
-            onChanged: (v) => setState(() => alertLevel = v),
+            onChanged: (v) async {
+              setState(() => alertLevel = v);
+              await _updateSettings();
+            },
           ),
 
           /// ALERT TIMING
@@ -75,7 +123,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => setState(() => expanded2 = !expanded2),
             options: ["Same day", "1 day before", "2 days before"],
             selected: alertTiming,
-            onChanged: (v) => setState(() => alertTiming = v),
+            onChanged: (v) async {
+              setState(() => alertTiming = v);
+              await _updateSettings();
+            },
           ),
 
           /// ALERT FREQUENCY
@@ -86,18 +137,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => setState(() => expanded3 = !expanded3),
             options: ["Once", "Daily"],
             selected: alertFreq,
-            onChanged: (v) => setState(() => alertFreq = v),
+            onChanged: (v) async {
+              setState(() => alertFreq = v);
+              await _updateSettings();
+            },
           ),
 
           /// SWITCH
           SwitchListTile(
             title: const Text("Sticker Maintenance Reminder"),
             value: alertsEnabled,
-            activeColor: Colors.purple,
-            onChanged: (v) => setState(() => alertsEnabled = v),
+            activeThumbColor: Colors.purple,
+            onChanged: (v) async {
+              setState(() => alertsEnabled = v);
+              await _updateSettings();
+            },
           ),
 
-          /// 🔥 NEW: SLIDER VERSION (REPLACES DROPDOWN)
+          /// IMAGE UPDATE FREQUENCY
           Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
@@ -123,12 +180,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 if (expanded4)
                   Padding(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        /// Recommendation text
                         const Text(
                           "4–6 hours is best",
                           style: TextStyle(
@@ -139,7 +195,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                         const SizedBox(height: 12),
 
-                        /// Slider
                         Slider(
                           value: updateHours,
                           min: 1,
@@ -147,16 +202,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           divisions: 23,
                           activeColor: Colors.purple,
                           label: updateDisplay,
-                          onChanged: (value) {
+                          onChanged: (value) async {
                             setState(() {
                               updateHours = value;
                             });
+                            await _updateSettings();
                           },
                         ),
 
-                        /// Labels
                         const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
                           children: [
                             Text("1 hr"),
                             Text("1 day"),
@@ -174,7 +230,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text("How Freshness is Determined?"),
             onTap: () => _showInfo(
               context,
-              "The system monitors overall freshness of the vegetable tray via visual indicators. It does not identify or track individual food items.",
+              "The system monitors overall freshness of the vegetable tray via visual indicators. It does not track individual items.",
             ),
           ),
 
@@ -182,8 +238,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text("Data & Privacy"),
             onTap: () => _showInfo(
               context,
-              "Images are used only for freshness analysis and improving predictions. They are not shared with third parties.",
+              "Images are used only for freshness analysis and improving predictions.",
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── INFO POPUP ──────────────────────────────────
+
+  void _showInfo(BuildContext context, String text) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("OK"),
           ),
         ],
       ),

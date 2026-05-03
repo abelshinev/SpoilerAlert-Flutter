@@ -1,19 +1,43 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import '../services/api_service.dart';
+import '../models/freshness_status.dart';
+import '../models/trend_data.dart';
 import '../widgets/status_card.dart';
-import '../services/graphing_service.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  static final statuses = ["Fresh", "Attention", "Spoiling", "Spoiled"];
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<FreshnessStatus> _statusFuture;
+  late Future<TrendData> _trendFuture;
+  late Future _deviceFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  void _loadData() {
+    _statusFuture = ApiService.instance.getFreshnessStatus();
+    _trendFuture = ApiService.instance.getTrend();
+    _deviceFuture = ApiService.instance.getDeviceStatus();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _loadData();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final status = statuses[Random().nextInt(statuses.length)];
-
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
@@ -23,158 +47,213 @@ class HomeScreen extends StatelessWidget {
         foregroundColor: Colors.purple,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 📸 Image
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  "assets/homepage.jpg",
-                  height: 180,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                /// 📸 IMAGE
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    "assets/homepage.jpg",
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // 📊 Status Card
-              StatusCard(status: status),
+                /// 🔥 STATUS (FROM BACKEND)
+                FutureBuilder<FreshnessStatus>(
+                  future: _statusFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox(
+                        height: 80,
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
 
-              const SizedBox(height: 20),
+                    if (snapshot.hasError) {
+                      return Text("Status Error: ${snapshot.error}");
+                    }
 
-              // 📈 Title
-              const Text(
-                "Trend Graph",
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.purple,
-                ),
-              ),
+                    final data = snapshot.data!;
 
-              const SizedBox(height: 8),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                      StatusCard(
+                      status: data.status,
+                      confidence: data.confidence,
+                    ),
 
-              // 📉 Graph
-              FutureBuilder<List<DataPoint>>(
-                future: GraphingService.fetchData(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const SizedBox(
-                      height: 120,
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
+                        const SizedBox(height: 6),
 
-                  if (snapshot.hasError) {
-                    print("GRAPH ERROR: ${snapshot.error}");
-                    return const Text("Error loading graph");
-                  }
-
-                  final data = snapshot.data!;
-
-                  return SizedBox(
-                    height: 160,
-                    child: LineChart(
-                      LineChartData(
-                        minY: 0,
-                        maxY: 4,
-                        gridData: FlGridData(show: true),
-                        borderData: FlBorderData(show: false),
-
-                        titlesData: FlTitlesData(
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              interval: 1,
-                              getTitlesWidget: (value, meta) {
-                                int index = value.toInt();
-                                if (index < 0 || index >= data.length) {
-                                  return const SizedBox();
-                                }
-                                return Text(data[index].day);
-                              },
-                            ),
-                          ),
-                          leftTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              interval: 1,
-                              reservedSize: 70,
-                              getTitlesWidget: (value, meta) {
-                                switch (value.toInt()) {
-                                  case 0:
-                                    return const Text("Fresh");
-                                  case 1:
-                                    return const Text("Attention");
-                                  case 2:
-                                    return const Text("Spoiling");
-                                  case 3:
-                                    return const Text("Spoiled");
-                                  default:
-                                    return const SizedBox();
-                                }
-                              },
-                            ),
-                          ),
+                        Text(
+                          "Confidence: ${(data.confidence * 100).toStringAsFixed(0)}%",
+                          style: const TextStyle(color: Colors.grey),
                         ),
+                      ],
+                    );
+                  },
+                ),
 
-                        lineBarsData: [
-                          LineChartBarData(
-                            spots: List.generate(
-                              data.length,
-                                  (i) => FlSpot(
-                                i.toDouble(),
-                                data[i].value.toDouble(),
+                const SizedBox(height: 20),
+
+                /// 📊 GRAPH TITLE
+                const Text(
+                  "Trend Graph",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.purple,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                /// 📈 GRAPH (FROM BACKEND)
+                FutureBuilder<TrendData>(
+                  future: _trendFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox(
+                        height: 160,
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      return Text("Graph Error: ${snapshot.error}");
+                    }
+
+                    final data = snapshot.data!;
+
+                    return SizedBox(
+                      height: 160,
+                      child: LineChart(
+                        LineChartData(
+                          minY: 0,
+                          maxY: 4,
+                          gridData: FlGridData(show: true),
+                          borderData: FlBorderData(show: false),
+
+                          titlesData: FlTitlesData(
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                interval: 1,
+                                getTitlesWidget: (value, meta) {
+                                  int index = value.toInt();
+                                  if (index < 0 ||
+                                      index >= data.points.length) {
+                                    return const SizedBox();
+                                  }
+                                  return Text(data.points[index].day);
+                                },
                               ),
                             ),
-                            isCurved: true,
-                            gradient: const LinearGradient(
-                              colors: [
-                                Colors.green,
-                                Colors.yellow,
-                                Colors.orange,
-                                Colors.red,
-                              ],
+                            leftTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                interval: 1,
+                                reservedSize: 70,
+                                getTitlesWidget: (value, meta) {
+                                  switch (value.toInt()) {
+                                    case 0:
+                                      return const Text("Fresh");
+                                    case 1:
+                                      return const Text("Attention");
+                                    case 2:
+                                      return const Text("Spoiling");
+                                    case 3:
+                                      return const Text("Spoiled");
+                                    default:
+                                      return const SizedBox();
+                                  }
+                                },
+                              ),
                             ),
-                            barWidth: 3,
-                            dotData: FlDotData(show: false),
+                          ),
+
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots: List.generate(
+                                data.points.length,
+                                    (i) => FlSpot(
+                                  i.toDouble(),
+                                  data.points[i].value.toDouble(),
+                                ),
+                              ),
+                              isCurved: true,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Colors.green,
+                                  Colors.yellow,
+                                  Colors.orange,
+                                  Colors.red,
+                                ],
+                              ),
+                              barWidth: 3,
+                              dotData: FlDotData(show: false),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 20),
+
+                /// 🔧 DEVICE STATUS
+                FutureBuilder(
+                  future: _deviceFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox();
+                    }
+
+                    if (snapshot.hasError) {
+                      return const Text("Device status unavailable");
+                    }
+
+                    final device = snapshot.data!;
+
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            color: device.isOnline
+                                ? Colors.green
+                                : Colors.red,
+                            size: 10,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            device.isOnline
+                                ? "Monitoring Active"
+                                : "Device Offline",
                           ),
                         ],
                       ),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 20),
-
-              // 🔧 Device Status
-              const Text(
-                "Device Status",
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 8),
-
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                    );
+                  },
                 ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.circle, color: Colors.red, size: 10),
-                    SizedBox(width: 8),
-                    Text("Monitoring Active"),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
