@@ -1,0 +1,11 @@
+{
+  "points": [
+    {"day": "Mon", "value": 1},
+    {"day": "Tue", "value": 3},
+    {"day": "Wed", "value": 0},
+    {"day": "Thu", "value": 1},
+    {"day": "Fri", "value": 2},
+    {"day": "Sat", "value": 3},
+    {"day": "Sun", "value": 4}
+  ]
+}
