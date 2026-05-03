@@ -103,6 +103,7 @@ class HomeScreen extends StatelessWidget {
                             sideTitles: SideTitles(
                               showTitles: true,
                               interval: 1,
+                              reservedSize: 70,
                               getTitlesWidget: (value, meta) {
                                 switch (value.toInt()) {
                                   case 0:
