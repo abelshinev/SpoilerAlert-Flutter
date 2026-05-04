@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-
+from fastapi import Query
 import '../models/freshness_status.dart';
 import '../models/trend_data.dart';
 import '../models/notification_item.dart';
@@ -83,15 +83,17 @@ class ApiService {
 
   // ── NOTIFICATIONS ─────────────────────────────────────────────────────────
 
-  Future<NotificationsData> getNotifications() async {
-    final response = await http
-        .get(
-      Uri.parse('$BASE_URL/api/notifications'),
-      headers: _headers,
-    )
-        .timeout(const Duration(seconds: 15));
+  Future<NotificationsData> getNotifications(String deviceId) async {
+    final url = Uri.parse('$BASE_URL/api/notifications?device_id=$deviceId');
 
-    _checkStatus(response);
+    final response = await http.get(url);
+
+    print("NOTIF URL: $url");
+    print("NOTIF RESPONSE: ${response.body}");
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load notifications');
+    }
 
     return NotificationsData.fromJson(jsonDecode(response.body));
   }

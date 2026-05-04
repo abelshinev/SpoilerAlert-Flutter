@@ -15,11 +15,11 @@ class NotificationItem {
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) {
     return NotificationItem(
-      id: json['id'] ?? '',
-      title: json['title'] ?? '',
-      message: json['message'] ?? '',
-      type: json['type'] ?? '',
-      timestamp: json['timestamp'] ?? '',
+      id: (json['id'] ?? '').toString(),
+      title: json['title']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      timestamp: json['timestamp']?.toString() ?? '',
     );
   }
 }
